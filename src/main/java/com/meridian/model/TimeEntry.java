@@ -4,17 +4,20 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+/** One block of time a user spent on a goal, with optional notes. */
 public class TimeEntry {
 
     private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
 
     private int id;
     private int goalId;
+    // Joined from goals so the time log table can show the goal name
     private String goalName;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private String notes;
 
+    // Getters and setters
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 
@@ -33,10 +36,12 @@ public class TimeEntry {
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
 
+    // Formatted values for the JSP
     public String getStartText() { return startTime.format(DISPLAY); }
 
     public String getEndText() { return endTime.format(DISPLAY); }
 
+    /** @return the length of the entry in a compact form such as "1h 30m" or "45m" */
     public String getDurationText() {
         long minutes = Duration.between(startTime, endTime).toMinutes();
         long hours = minutes / 60;

@@ -13,12 +13,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Map;
 
+/** Admin usage overview: account and goal totals plus login and activity charts. */
 @WebServlet("/admin/dashboard")
 public class AdminDashboardServlet extends HttpServlet {
 
     private final UserDAO userDAO = new UserDAO();
     private final UsageDAO usageDAO = new UsageDAO();
 
+    /** Collects the usage statistics and passes the chart data to the JSP as JSON arrays. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {

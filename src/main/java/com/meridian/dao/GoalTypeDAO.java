@@ -14,8 +14,10 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Data access for the goal_types table, managed by the admin. */
 public class GoalTypeDAO {
 
+    /** @return every goal type, sorted by name */
     public List<GoalType> findAll() {
         List<GoalType> list = new ArrayList<>();
         String sql = "SELECT * FROM goal_types ORDER BY name";
@@ -36,6 +38,7 @@ public class GoalTypeDAO {
         }
     }
 
+    /** @return only the enabled goal types, which users can pick from */
     public List<GoalType> findActive() {
         List<GoalType> active = new ArrayList<>();
         for (GoalType type : findAll()) {
@@ -46,6 +49,10 @@ public class GoalTypeDAO {
         return active;
     }
 
+    /**
+     * Adds a new goal type.
+     * @throws DuplicateEntryException if a type with this name already exists
+     */
     public void create(String name, String description, TrackingMetric metric) throws DuplicateEntryException {
         String sql = "INSERT INTO goal_types (name, description, tracking_metric) VALUES (?, ?, ?)";
         try (Connection con = DBConnection.getConnection();
@@ -55,6 +62,7 @@ public class GoalTypeDAO {
             ps.setString(3, metric.name());
             ps.executeUpdate();
         } catch (SQLException e) {
+            // 1062 is MySQL's duplicate key error (unique name)
             if (e.getErrorCode() == 1062) {
                 throw new DuplicateEntryException("A goal type named '" + name.trim() + "' already exists.");
             }
@@ -62,6 +70,10 @@ public class GoalTypeDAO {
         }
     }
 
+    /**
+     * Enables or disables a goal type.
+     * @return true if a row was updated
+     */
     public boolean setActive(int id, boolean active) {
         String sql = "UPDATE goal_types SET is_active = ? WHERE id = ?";
         try (Connection con = DBConnection.getConnection();
@@ -74,6 +86,7 @@ public class GoalTypeDAO {
         }
     }
 
+    /** @return true if any goal uses this type, in which case it must not be deleted */
     public boolean isInUse(int id) {
         String sql = "SELECT COUNT(*) FROM goals WHERE goal_type_id = ?";
         try (Connection con = DBConnection.getConnection();
@@ -87,6 +100,10 @@ public class GoalTypeDAO {
         }
     }
 
+    /**
+     * Deletes an unused goal type.
+     * @return true if a row was deleted
+     */
     public boolean delete(int id) {
         String sql = "DELETE FROM goal_types WHERE id = ?";
         try (Connection con = DBConnection.getConnection();

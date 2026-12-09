@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 
+/** Lets a user log time against a goal (focus timer or manual entry) and delete entries. */
 @WebServlet("/user/time-logs")
 public class TimeLogServlet extends HttpServlet {
 
@@ -25,6 +26,7 @@ public class TimeLogServlet extends HttpServlet {
     private final TimeEntryService timeEntryService = new TimeEntryService();
     private final UsageDAO usageDAO = new UsageDAO();
 
+    /** Shows the user's time entries and the open goals they can log time against. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
@@ -39,6 +41,10 @@ public class TimeLogServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/user/time-logs.jsp").forward(req, resp);
     }
 
+    /**
+     * Handles the add and delete actions, then redirects back (Post/Redirect/Get).
+     * Validation errors from the service are shown to the user as a message.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         User user = (User) req.getSession().getAttribute("currentUser");

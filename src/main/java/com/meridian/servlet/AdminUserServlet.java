@@ -15,11 +15,13 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 
+/** Admin page for managing user accounts: add, activate, deactivate and delete. */
 @WebServlet("/admin/users")
 public class AdminUserServlet extends HttpServlet {
 
     private final UserDAO userDAO = new UserDAO();
 
+    /** Lists all accounts. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
@@ -32,6 +34,7 @@ public class AdminUserServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/admin/users.jsp").forward(req, resp);
     }
 
+    /** Handles the add, toggle and delete actions, then redirects back (Post/Redirect/Get). */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String action = req.getParameter("action");
@@ -53,6 +56,7 @@ public class AdminUserServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/admin/users");
     }
 
+    /** Validates the form and creates a regular user with a hashed password. */
     private void addUser(HttpServletRequest req, HttpSession session) throws DuplicateEmailException {
         String name = req.getParameter("name");
         String email = req.getParameter("email");
@@ -71,6 +75,7 @@ public class AdminUserServlet extends HttpServlet {
         }
     }
 
+    /** Activates or deactivates a user. Deactivated users cannot log in. */
     private void toggleUser(HttpServletRequest req, HttpSession session) {
         int id = ValidationUtil.parseId(req.getParameter("id"));
         boolean active = Boolean.parseBoolean(req.getParameter("active"));
@@ -81,6 +86,7 @@ public class AdminUserServlet extends HttpServlet {
         }
     }
 
+    /** Deletes a regular user; the database also removes their goals and time entries. */
     private void deleteUser(HttpServletRequest req, HttpSession session) {
         int id = ValidationUtil.parseId(req.getParameter("id"));
         if (id > 0 && userDAO.delete(id)) {

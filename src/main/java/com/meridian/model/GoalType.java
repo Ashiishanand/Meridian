@@ -1,5 +1,9 @@
 package com.meridian.model;
 
+/**
+ * A category of goal (for example Study or Fitness) configured by the admin.
+ * Immutable: a new object is built for every database row.
+ */
 public class GoalType {
 
     private final int id;

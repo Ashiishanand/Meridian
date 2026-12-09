@@ -14,6 +14,12 @@ import jakarta.servlet.ServletResponse;
 
 import java.io.IOException;
 
+/**
+ * Protects every page under /admin/* and /user/*.
+ *
+ * Visitors who are not logged in are sent to the login page. A user who opens
+ * the other role's area is sent back to their own dashboard.
+ */
 @WebFilter(urlPatterns = {"/admin/*", "/user/*"})
 public class AuthFilter implements Filter {
 
@@ -23,6 +29,7 @@ public class AuthFilter implements Filter {
         HttpServletRequest request = (HttpServletRequest) req;
         HttpServletResponse response = (HttpServletResponse) res;
         String ctx = request.getContextPath();
+        // Stop the browser caching protected pages, so Back after logout does not show them
         response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
         response.setHeader("Pragma", "no-cache");
         response.setDateHeader("Expires", 0);
@@ -35,6 +42,7 @@ public class AuthFilter implements Filter {
             return;
         }
 
+        // Path inside the app, without the context path, e.g. /admin/users
         String path = request.getRequestURI().substring(ctx.length());
         boolean adminArea = path.startsWith("/admin/");
         if (adminArea && user.getRole() != Role.ADMIN) {

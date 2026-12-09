@@ -15,18 +15,21 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 
+/** Handles self registration of new regular users. */
 @WebServlet("/register")
 public class RegisterServlet extends HttpServlet {
 
     private final UserDAO userDAO = new UserDAO();
     private final UsageDAO usageDAO = new UsageDAO();
 
+    // Show the registration form
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         req.getRequestDispatcher("/register.jsp").forward(req, resp);
     }
 
+    /** Validates the form, creates the account with a hashed password and redirects to login. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
@@ -35,6 +38,7 @@ public class RegisterServlet extends HttpServlet {
         String password = req.getParameter("password");
         String confirm = req.getParameter("confirm");
 
+        // Check each field in order and keep the first problem found
         String error = null;
         if (ValidationUtil.isBlank(name) || name.trim().length() < 2) {
             error = "Please enter your full name.";
@@ -54,6 +58,7 @@ public class RegisterServlet extends HttpServlet {
         try {
             int newId = userDAO.create(new RegularUser(0, name, email, PasswordUtil.hash(password)));
             usageDAO.log(newId, "REGISTER");
+            // Flash message is shown once on the login page
             req.getSession(true).setAttribute("flash", "Account created. Please log in.");
             resp.sendRedirect(req.getContextPath() + "/login");
         } catch (DuplicateEmailException e) {
@@ -64,6 +69,7 @@ public class RegisterServlet extends HttpServlet {
         }
     }
 
+    /** Shows the form again with an error, keeping what the user typed (except passwords). */
     private void back(HttpServletRequest req, HttpServletResponse resp,
                       String name, String email, String msg) throws ServletException, IOException {
         req.setAttribute("error", msg);

@@ -15,8 +15,16 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Records user activity (login, goal created, time logged and so on) in activity_log
+ * and reads the statistics shown on the admin usage overview.
+ */
 public class UsageDAO {
 
+    /**
+     * Adds one row to the activity log.
+     * @param action a short code such as LOGIN or TIME_LOGGED
+     */
     public void log(int userId, String action) {
         String sql = "INSERT INTO activity_log (user_id, action) VALUES (?, ?)";
         try (Connection con = DBConnection.getConnection();
@@ -29,6 +37,10 @@ public class UsageDAO {
         }
     }
 
+    /**
+     * Number of logins on each of the last {@code days} days, for the admin chart.
+     * Days with no logins are filled in with 0.
+     */
     public Map<String, Integer> loginsPerDay(int days) {
         LocalDate start = LocalDate.now().minusDays(days - 1);
         Map<LocalDate, Integer> counts = new HashMap<>();
@@ -55,6 +67,7 @@ public class UsageDAO {
         return result;
     }
 
+    /** @return how many times each action happened, most frequent first */
     public Map<String, Integer> actionCounts() {
         Map<String, Integer> result = new LinkedHashMap<>();
         String sql = "SELECT action, COUNT(*) AS c FROM activity_log GROUP BY action ORDER BY c DESC";
@@ -70,14 +83,17 @@ public class UsageDAO {
         }
     }
 
+    /** @return the number of goals across all users */
     public int totalGoals() {
         return count("SELECT COUNT(*) FROM goals");
     }
 
+    /** @return the number of time entries across all users */
     public int totalTimeEntries() {
         return count("SELECT COUNT(*) FROM time_entries");
     }
 
+    /** @return the total hours logged by all users */
     public double totalHours() {
         String sql = "SELECT COALESCE(SUM(TIMESTAMPDIFF(MINUTE, start_time, end_time)), 0) / 60 FROM time_entries";
         try (Connection con = DBConnection.getConnection();
@@ -89,6 +105,7 @@ public class UsageDAO {
         }
     }
 
+    /** Runs a SELECT COUNT(*) query and returns the number. */
     private int count(String sql) {
         try (Connection con = DBConnection.getConnection();
              Statement st = con.createStatement();

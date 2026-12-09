@@ -18,8 +18,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Data access for the users table.
+ * Every query uses a PreparedStatement, which protects against SQL injection.
+ */
 public class UserDAO {
 
+    /** Looks up an account by email (case insensitive). Used at login. */
     public Optional<User> findByEmail(String email) {
         String sql = "SELECT * FROM users WHERE email = ?";
         try (Connection con = DBConnection.getConnection();
@@ -33,18 +38,26 @@ public class UserDAO {
         }
     }
 
+    /** @return true if at least one admin account exists */
     public boolean existsAdmin() {
         return count("SELECT COUNT(*) FROM users WHERE role = 'ADMIN'") > 0;
     }
 
+    /** @return the number of regular user accounts */
     public int countUsers() {
         return count("SELECT COUNT(*) FROM users WHERE role = 'USER'");
     }
 
+    /** @return the number of regular users who are not deactivated */
     public int countActiveUsers() {
         return count("SELECT COUNT(*) FROM users WHERE role = 'USER' AND is_active = TRUE");
     }
 
+    /**
+     * Inserts a new account and stores the generated id on the user object.
+     * @return the new user's id
+     * @throws DuplicateEmailException if the email is already registered
+     */
     public int create(User user) throws DuplicateEmailException {
         String sql = "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)";
         try (Connection con = DBConnection.getConnection();
@@ -61,6 +74,7 @@ public class UserDAO {
             }
             return user.getId();
         } catch (SQLException e) {
+            // 1062 is MySQL's duplicate key error (unique email)
             if (e.getErrorCode() == 1062) {
                 throw new DuplicateEmailException(user.getEmail());
             }
@@ -68,6 +82,7 @@ public class UserDAO {
         }
     }
 
+    /** Records the current time as the user's last login. */
     public void updateLastLogin(int userId) {
         String sql = "UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?";
         try (Connection con = DBConnection.getConnection();
@@ -79,6 +94,10 @@ public class UserDAO {
         }
     }
 
+    /**
+     * Activates or deactivates a regular user. Admin accounts are never changed.
+     * @return true if a row was updated
+     */
     public boolean setActive(int id, boolean active) {
         String sql = "UPDATE users SET is_active = ? WHERE id = ? AND role = 'USER'";
         try (Connection con = DBConnection.getConnection();
@@ -91,6 +110,10 @@ public class UserDAO {
         }
     }
 
+    /**
+     * Deletes a regular user. Their goals and time entries are removed by ON DELETE CASCADE.
+     * @return true if a row was deleted
+     */
     public boolean delete(int id) {
         String sql = "DELETE FROM users WHERE id = ? AND role = 'USER'";
         try (Connection con = DBConnection.getConnection();
@@ -102,6 +125,7 @@ public class UserDAO {
         }
     }
 
+    /** @return all accounts, admins first, newest first within each role */
     public List<User> findAll() {
         List<User> users = new ArrayList<>();
         String sql = "SELECT * FROM users ORDER BY role, created_at DESC";
@@ -117,6 +141,7 @@ public class UserDAO {
         }
     }
 
+    /** Runs a SELECT COUNT(*) query and returns the number. */
     private int count(String sql) {
         try (Connection con = DBConnection.getConnection();
              Statement st = con.createStatement();
@@ -127,6 +152,7 @@ public class UserDAO {
         }
     }
 
+    /** Turns the current result row into an Admin or RegularUser depending on the role column. */
     private User mapRow(ResultSet rs) throws SQLException {
         int id = rs.getInt("id");
         String name = rs.getString("name");

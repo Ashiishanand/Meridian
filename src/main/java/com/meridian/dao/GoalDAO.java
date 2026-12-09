@@ -14,8 +14,10 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Data access for the goals table. */
 public class GoalDAO {
 
+    /** Saves a new goal for the user. New goals start as ACTIVE (database default). */
     public void create(int userId, int goalTypeId, String name, double targetHours, java.time.LocalDate deadline) {
         String sql = "INSERT INTO goals (user_id, goal_type_id, name, target_hours, deadline) VALUES (?, ?, ?, ?, ?)";
         try (Connection con = DBConnection.getConnection();
@@ -31,14 +33,20 @@ public class GoalDAO {
         }
     }
 
+    /** @return all goals of the user with their logged hours */
     public List<Goal> findByUser(int userId) {
         return query(userId, false);
     }
 
+    /** @return goals that are not completed yet, for the time log form */
     public List<Goal> findOpenByUser(int userId) {
         return query(userId, true);
     }
 
+    /**
+     * Deletes a goal only if it belongs to the given user.
+     * The user_id check stops one user from deleting another user's goal.
+     */
     public boolean delete(int goalId, int userId) {
         String sql = "DELETE FROM goals WHERE id = ? AND user_id = ?";
         try (Connection con = DBConnection.getConnection();
@@ -51,6 +59,11 @@ public class GoalDAO {
         }
     }
 
+    /**
+     * Marks every active goal whose deadline has passed as OVERDUE.
+     * Called by the background DeadlineChecker.
+     * @return the number of goals updated
+     */
     public int markOverdueGoals() {
         String sql = "UPDATE goals SET status = 'OVERDUE' WHERE status = 'ACTIVE' AND deadline < CURRENT_DATE";
         try (Connection con = DBConnection.getConnection();
@@ -61,6 +74,12 @@ public class GoalDAO {
         }
     }
 
+    /**
+     * Loads a user's goals together with the hours logged on each one.
+     *
+     * The LEFT JOIN keeps goals that have no time entries yet; COALESCE turns their
+     * empty sum into 0. Seconds are summed and divided by 3600 to get hours.
+     */
     private List<Goal> query(int userId, boolean openOnly) {
         String sql = "SELECT g.id, g.user_id, g.goal_type_id, gt.name AS type_name, g.name, g.target_hours, "
                 + "g.deadline, g.status, "
@@ -85,6 +104,7 @@ public class GoalDAO {
         }
     }
 
+    /** Copies one result row into a Goal object. */
     private Goal mapRow(ResultSet rs) throws SQLException {
         Goal goal = new Goal();
         goal.setId(rs.getInt("id"));

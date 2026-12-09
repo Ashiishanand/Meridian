@@ -14,11 +14,13 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 
+/** Admin page for configuring goal types and their tracking metric. */
 @WebServlet("/admin/goal-types")
 public class AdminGoalTypeServlet extends HttpServlet {
 
     private final GoalTypeDAO goalTypeDAO = new GoalTypeDAO();
 
+    /** Lists all goal types. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
@@ -31,6 +33,7 @@ public class AdminGoalTypeServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/admin/goal-types.jsp").forward(req, resp);
     }
 
+    /** Handles the add, toggle and delete actions, then redirects back (Post/Redirect/Get). */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String action = req.getParameter("action");
@@ -52,6 +55,7 @@ public class AdminGoalTypeServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/admin/goal-types");
     }
 
+    /** Validates the form and creates a new goal type. */
     private void addType(HttpServletRequest req, HttpSession session) throws DuplicateEntryException {
         String name = req.getParameter("name");
         String description = req.getParameter("description");
@@ -69,6 +73,7 @@ public class AdminGoalTypeServlet extends HttpServlet {
         }
     }
 
+    /** Enables or disables a goal type. */
     private void toggleType(HttpServletRequest req, HttpSession session) {
         int id = ValidationUtil.parseId(req.getParameter("id"));
         boolean active = Boolean.parseBoolean(req.getParameter("active"));
@@ -79,6 +84,7 @@ public class AdminGoalTypeServlet extends HttpServlet {
         }
     }
 
+    /** Deletes a goal type, but only if no goal uses it. */
     private void deleteType(HttpServletRequest req, HttpSession session) {
         int id = ValidationUtil.parseId(req.getParameter("id"));
         if (id <= 0) {
@@ -93,6 +99,7 @@ public class AdminGoalTypeServlet extends HttpServlet {
         }
     }
 
+    /** @return the metric chosen in the form, or null if it is missing or unknown */
     private TrackingMetric parseMetric(String text) {
         if (text == null) {
             return null;
