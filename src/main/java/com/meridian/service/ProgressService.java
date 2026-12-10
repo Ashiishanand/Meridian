@@ -4,6 +4,7 @@ import com.meridian.dao.GoalDAO;
 import com.meridian.dao.TimeEntryDAO;
 import com.meridian.model.Goal;
 import com.meridian.model.GoalStatus;
+import com.meridian.model.PaceForecast;
 import com.meridian.model.ProgressSummary;
 
 import java.time.LocalDate;
@@ -15,10 +16,14 @@ import java.util.Set;
 public class ProgressService {
 
     private final GoalDAO goalDAO = new GoalDAO();
+    /** Number of recent days used to measure the user's pace for the forecast. */
+    static final int PACE_WINDOW_DAYS = 7;
+
     private final TimeEntryDAO timeEntryDAO = new TimeEntryDAO();
 
     public ProgressSummary summarize(int userId) {
         List<Goal> goals = goalDAO.findByUser(userId);
+        attachForecasts(userId, goals);
 
         Map<GoalStatus, Integer> byStatus = new EnumMap<>(GoalStatus.class);
         for (GoalStatus status : GoalStatus.values()) {
@@ -36,6 +41,19 @@ public class ProgressService {
                 timeEntryDAO.totalHours(userId),
                 calculateStreak(timeEntryDAO.loggedDates(userId)),
                 timeEntryDAO.hoursPerDay(userId, 7));
+    }
+
+    /**
+     * Adds a deadline risk forecast to each goal, based on the hours the user logged
+     * on that goal during the last {@link #PACE_WINDOW_DAYS} days.
+     */
+    public void attachForecasts(int userId, List<Goal> goals) {
+        Map<Integer, Double> recent = timeEntryDAO.recentHoursByGoal(userId, PACE_WINDOW_DAYS);
+        LocalDate today = LocalDate.now();
+        for (Goal goal : goals) {
+            double hours = recent.getOrDefault(goal.getId(), 0.0);
+            goal.setForecast(PaceForecast.forGoal(goal, hours, PACE_WINDOW_DAYS, today));
+        }
     }
 
     private int calculateStreak(Set<LocalDate> dates) {

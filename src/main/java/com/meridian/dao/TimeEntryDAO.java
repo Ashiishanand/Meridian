@@ -127,6 +127,32 @@ public class TimeEntryDAO {
         }
     }
 
+    /**
+     * Hours logged on each goal of the user during the last {@code days} days (today included).
+     * Used to measure the user's recent pace for the deadline risk forecast.
+     *
+     * @return map of goal id to hours; goals with no recent time are missing from the map
+     */
+    public Map<Integer, Double> recentHoursByGoal(int userId, int days) {
+        LocalDate first = LocalDate.now().minusDays(days - 1);
+        String sql = "SELECT goal_id, SUM(TIMESTAMPDIFF(SECOND, start_time, end_time)) / 3600 AS h "
+                + "FROM time_entries WHERE user_id = ? AND start_time >= ? GROUP BY goal_id";
+        Map<Integer, Double> hours = new HashMap<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.setTimestamp(2, Timestamp.valueOf(first.atStartOfDay()));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    hours.put(rs.getInt("goal_id"), rs.getDouble("h"));
+                }
+            }
+            return hours;
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not load recent hours", e);
+        }
+    }
+
     public Map<String, Double> hoursPerDay(int userId, int days) {
         LocalDate first = LocalDate.now().minusDays(days - 1);
         Map<LocalDate, Double> totals = new HashMap<>();

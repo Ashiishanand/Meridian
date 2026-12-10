@@ -17,6 +17,8 @@ public class Goal {
     private double loggedHours;
     private LocalDate deadline;
     private GoalStatus status = GoalStatus.ACTIVE;
+    // Filled in by ProgressService; not stored in the database
+    private PaceForecast forecast;
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
@@ -44,6 +46,9 @@ public class Goal {
 
     public GoalStatus getStatus() { return status; }
     public void setStatus(GoalStatus status) { this.status = status; }
+
+    public PaceForecast getForecast() { return forecast; }
+    public void setForecast(PaceForecast forecast) { this.forecast = forecast; }
 
     public int getProgressPercent() {
         if (targetHours <= 0) {
