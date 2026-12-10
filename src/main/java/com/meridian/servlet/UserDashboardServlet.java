@@ -1,6 +1,7 @@
 package com.meridian.servlet;
 
 import com.meridian.exception.DataAccessException;
+import com.meridian.model.FocusInsight;
 import com.meridian.model.ProgressSummary;
 import com.meridian.model.User;
 import com.meridian.service.ProgressService;
@@ -12,6 +13,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 @WebServlet("/user/dashboard")
 public class UserDashboardServlet extends HttpServlet {
@@ -27,6 +30,16 @@ public class UserDashboardServlet extends HttpServlet {
             req.setAttribute("summary", summary);
             req.setAttribute("dayLabels", JsonUtil.toJsonArray(summary.getHoursPerDay().keySet()));
             req.setAttribute("dayValues", JsonUtil.toJsonArray(summary.getHoursPerDay().values()));
+            // Hours worked in each hour of the day, for the best focus hours chart
+            List<String> hourLabels = new ArrayList<>();
+            List<Double> hourValues = new ArrayList<>();
+            long[] minutes = summary.getFocusInsight().getMinutesByHour();
+            for (int h = 0; h < 24; h++) {
+                hourLabels.add(FocusInsight.hourLabel(h));
+                hourValues.add(Math.round(minutes[h] / 6.0) / 10.0);
+            }
+            req.setAttribute("focusLabels", JsonUtil.toJsonArray(hourLabels));
+            req.setAttribute("focusValues", JsonUtil.toJsonArray(hourValues));
         } catch (DataAccessException e) {
             log("Could not load progress summary", e);
             req.setAttribute("error", "Could not load your progress.");

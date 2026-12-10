@@ -56,7 +56,7 @@
       <div class="table-wrap">
         <table class="data">
           <thead>
-            <tr><th>Goal</th><th>Type</th><th>Logged / Target</th><th>Progress</th><th>Deadline</th><th>Status</th><th>Actions</th></tr>
+            <tr><th>Goal</th><th>Type</th><th>Logged / Target</th><th>Progress</th><th>Deadline</th><th>Status</th><th>Forecast</th><th>Actions</th></tr>
           </thead>
           <tbody>
             <c:forEach var="g" items="${goals}">
@@ -70,6 +70,12 @@
                 </td>
                 <td>${g.deadlineText}<br><small>${g.deadlineNote}</small></td>
                 <td><span class="tag tag-${g.status.name().toLowerCase()}">${g.status}</span></td>
+                <td class="forecast-cell">
+                  <c:if test="${not empty g.forecast}">
+                    <span class="tag risk-${g.forecast.cssClass}">${g.forecast.label}</span><br>
+                    <small><c:out value="${g.forecast.message}"/></small>
+                  </c:if>
+                </td>
                 <td>
                   <form class="inline" action="${pageContext.request.contextPath}/user/goals" method="post"
                         onsubmit="return confirm('Delete this goal and its time entries?');">

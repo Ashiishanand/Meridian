@@ -100,6 +100,16 @@ input[type=number]:focus, input[type=date]:focus, input[type=datetime-local]:foc
 .goal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
 .goal-name { font-weight: 600; color: var(--navy); }
 .goal-type { font-size: .8rem; color: var(--muted); margin-left: 6px; }
+/* Deadline risk forecast and best focus hours */
+.forecast { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); margin-top: 8px; }
+.forecast-cell { min-width: 180px; }
+.forecast-cell small { color: var(--muted); }
+.risk-on-track { background: #e6f4ea; color: var(--success); }
+.risk-at-risk { background: #fff4e0; color: #9a5b00; }
+.risk-behind, .risk-missed { background: #fdecea; color: var(--danger); }
+.risk-done { background: #e8eef8; color: var(--navy-soft); }
+.focus-tip { margin: 0 0 12px; font-size: .92rem; }
+.chart-box-sm { height: 200px; }
 .goal-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: .82rem; color: var(--muted); margin-top: 6px; }
 .timer { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .timer h3 { margin: 0; }

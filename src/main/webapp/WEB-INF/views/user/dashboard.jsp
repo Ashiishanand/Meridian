@@ -56,6 +56,12 @@
               <span>${g.loggedText} / ${g.targetText} hours (${g.progressPercent}%)</span>
               <span>${g.deadlineNote} &middot; ${g.deadlineText}</span>
             </div>
+            <c:if test="${not empty g.forecast}">
+              <div class="forecast">
+                <span class="tag risk-${g.forecast.cssClass}">${g.forecast.label}</span>
+                <span><c:out value="${g.forecast.message}"/></span>
+              </div>
+            </c:if>
           </div>
         </c:forEach>
       </div>
@@ -64,6 +70,21 @@
         <h3>Hours in the last 7 days</h3>
         <div class="chart-box"><canvas id="hoursChart"></canvas></div>
       </div>
+    </div>
+
+    <%-- Best focus hours: when in the day this user gets the most work done --%>
+    <div class="panel">
+      <h3>Your best focus hours</h3>
+      <c:choose>
+        <c:when test="${summary.focusInsight.hasEnoughData()}">
+          <p class="focus-tip">You focus best between <strong>${summary.focusInsight.bestWindowText}</strong>.
+            ${summary.focusInsight.bestWindowShare}% of all your logged time falls in this window, so plan your next session then.</p>
+          <div class="chart-box chart-box-sm"><canvas id="focusChart"></canvas></div>
+        </c:when>
+        <c:otherwise>
+          <p class="empty">Log at least one hour of work and Meridian will show the time of day you focus best.</p>
+        </c:otherwise>
+      </c:choose>
     </div>
 
     <div class="grid shortcuts">
@@ -91,6 +112,26 @@
           scales: { y: { beginAtZero: true } }
         }
       });
+      const focusCanvas = document.getElementById('focusChart');
+      if (focusCanvas) {
+        const best = ${summary.focusInsight.bestStartHour};
+        new Chart(focusCanvas, {
+          type: 'bar',
+          data: {
+            labels: ${focusLabels},
+            datasets: [{
+              label: 'Hours', data: ${focusValues}, borderRadius: 4,
+              // Highlight the two bars of the best window in orange
+              backgroundColor: ${focusLabels}.map((_, h) => (h === best || h === (best + 1) % 24) ? '#e8941a' : '#0b2545')
+            }]
+          },
+          options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, title: { display: true, text: 'Hours' } } }
+          }
+        });
+      }
     </script>
   </c:if>
 </div>
