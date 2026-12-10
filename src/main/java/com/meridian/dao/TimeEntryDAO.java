@@ -23,8 +23,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Data access for time entries.
+ *
+ * Logging and deleting time run inside a database transaction so the entry and the
+ * goal's status are always updated together.
+ */
 public class TimeEntryDAO {
 
+    /** @return all time entries of the user, newest first, with the goal name */
     public List<TimeEntry> findByUser(int userId) {
         String sql = "SELECT t.id, t.goal_id, g.name AS goal_name, t.start_time, t.end_time, t.notes "
                 + "FROM time_entries t JOIN goals g ON g.id = t.goal_id "
@@ -51,9 +58,19 @@ public class TimeEntryDAO {
         }
     }
 
+    /**
+     * Saves a time entry and updates the goal's status in one transaction.
+     *
+     * Steps: lock the goal row, reject overlapping entries, insert the entry,
+     * then recalculate the status. Any failure rolls everything back.
+     *
+     * @return true if this entry completed the goal
+     * @throws InvalidTimeEntryException if the goal is missing, already completed, or the time overlaps
+     */
     public boolean log(int userId, int goalId, LocalDateTime start, LocalDateTime end, String notes)
             throws InvalidTimeEntryException {
         try (Connection con = DBConnection.getConnection()) {
+            // Start a transaction
             con.setAutoCommit(false);
             try {
                 lockGoal(con, userId, goalId);
@@ -63,6 +80,7 @@ public class TimeEntryDAO {
                 con.commit();
                 return completed;
             } catch (InvalidTimeEntryException | SQLException e) {
+                // Undo everything if any step fails
                 con.rollback();
                 throw e;
             }
@@ -71,6 +89,11 @@ public class TimeEntryDAO {
         }
     }
 
+    /**
+     * Deletes one of the user's time entries and recalculates the goal status,
+     * since removing time can move a completed goal back to active.
+     * @return true if the entry existed and was deleted
+     */
     public boolean delete(int entryId, int userId) {
         try (Connection con = DBConnection.getConnection()) {
             con.setAutoCommit(false);
@@ -96,6 +119,7 @@ public class TimeEntryDAO {
         }
     }
 
+    /** @return the total hours the user has logged across all goals */
     public double totalHours(int userId) {
         String sql = "SELECT COALESCE(SUM(TIMESTAMPDIFF(MINUTE, start_time, end_time)), 0) / 60 "
                 + "FROM time_entries WHERE user_id = ?";
@@ -110,6 +134,7 @@ public class TimeEntryDAO {
         }
     }
 
+    /** @return every distinct day on which the user logged time, used for the streak */
     public Set<LocalDate> loggedDates(int userId) {
         String sql = "SELECT DISTINCT DATE(start_time) AS d FROM time_entries WHERE user_id = ?";
         Set<LocalDate> dates = new HashSet<>();
@@ -153,6 +178,10 @@ public class TimeEntryDAO {
         }
     }
 
+    /**
+     * Hours logged on each of the last {@code days} days, for the weekly chart.
+     * Days with no entries are filled in with 0 so the chart has no gaps.
+     */
     public Map<String, Double> hoursPerDay(int userId, int days) {
         LocalDate first = LocalDate.now().minusDays(days - 1);
         Map<LocalDate, Double> totals = new HashMap<>();
@@ -171,6 +200,7 @@ public class TimeEntryDAO {
             throw new DataAccessException("Could not load daily hours", e);
         }
 
+        // Build one entry per day, oldest first, rounded to one decimal place
         DateTimeFormatter label = DateTimeFormatter.ofPattern("dd MMM");
         Map<String, Double> result = new LinkedHashMap<>();
         for (int i = 0; i < days; i++) {
@@ -181,6 +211,11 @@ public class TimeEntryDAO {
         return result;
     }
 
+    /**
+     * Locks the goal row (SELECT ... FOR UPDATE) so two requests cannot log time
+     * on the same goal at the same moment. Also checks the goal belongs to the user
+     * and is not already completed.
+     */
     private void lockGoal(Connection con, int userId, int goalId)
             throws SQLException, InvalidTimeEntryException {
         String sql = "SELECT status FROM goals WHERE id = ? AND user_id = ? FOR UPDATE";
@@ -198,6 +233,11 @@ public class TimeEntryDAO {
         }
     }
 
+    /**
+     * Rejects an entry that overlaps any existing entry of the user.
+     * Two ranges overlap when the existing start is before the new end
+     * and the existing end is after the new start.
+     */
     private void checkOverlap(Connection con, int userId, LocalDateTime start, LocalDateTime end)
             throws SQLException, OverlappingTimeEntryException {
         String sql = "SELECT COUNT(*) FROM time_entries WHERE user_id = ? AND start_time < ? AND end_time > ?";
@@ -213,6 +253,7 @@ public class TimeEntryDAO {
         }
     }
 
+    /** Inserts the time entry row. */
     private void insertEntry(Connection con, int userId, int goalId, LocalDateTime start,
                              LocalDateTime end, String notes) throws SQLException {
         String sql = "INSERT INTO time_entries (goal_id, user_id, start_time, end_time, notes) VALUES (?, ?, ?, ?, ?)";
@@ -226,6 +267,7 @@ public class TimeEntryDAO {
         }
     }
 
+    /** @return the goal id of the user's entry, or -1 if the entry is not theirs */
     private int findGoalId(Connection con, int entryId, int userId) throws SQLException {
         String sql = "SELECT goal_id FROM time_entries WHERE id = ? AND user_id = ?";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -237,6 +279,12 @@ public class TimeEntryDAO {
         }
     }
 
+    /**
+     * Recalculates a goal's status from its logged hours and deadline:
+     * COMPLETED when the target is reached, OVERDUE when the deadline has passed,
+     * otherwise ACTIVE.
+     * @return true if the goal is now completed
+     */
     private boolean refreshStatus(Connection con, int goalId) throws SQLException {
         String select = "SELECT g.target_hours, g.deadline, "
                 + "COALESCE((SELECT SUM(TIMESTAMPDIFF(SECOND, t.start_time, t.end_time)) "

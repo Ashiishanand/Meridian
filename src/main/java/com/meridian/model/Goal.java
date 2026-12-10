@@ -4,13 +4,19 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
+/**
+ * A personal goal: a target number of hours to reach before a deadline.
+ * loggedHours is not stored in the goals table; the DAO calculates it from the time entries.
+ */
 public class Goal {
 
+    // Date format used on the goal cards, e.g. 09 Dec 2026
     private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
     private int id;
     private int userId;
     private int goalTypeId;
+    // Joined from goal_types so the JSP can show the type name
     private String goalTypeName;
     private String name;
     private double targetHours;
@@ -20,6 +26,7 @@ public class Goal {
     // Filled in by ProgressService; not stored in the database
     private PaceForecast forecast;
 
+    // Getters and setters
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 
@@ -50,6 +57,7 @@ public class Goal {
     public PaceForecast getForecast() { return forecast; }
     public void setForecast(PaceForecast forecast) { this.forecast = forecast; }
 
+    /** @return progress towards the target as 0 to 100, capped at 100 */
     public int getProgressPercent() {
         if (targetHours <= 0) {
             return 0;
@@ -57,16 +65,22 @@ public class Goal {
         return (int) Math.min(100, Math.round(loggedHours / targetHours * 100));
     }
 
+    // Values formatted with one decimal place for the JSP
     public String getLoggedText() { return String.format("%.1f", loggedHours); }
 
     public String getTargetText() { return String.format("%.1f", targetHours); }
 
     public String getDeadlineText() { return deadline.format(DISPLAY); }
 
+    /**
+     * Builds the short note shown under a goal, such as "3 days left",
+     * "Due today" or "Overdue by 2 days".
+     */
     public String getDeadlineNote() {
         if (status == GoalStatus.COMPLETED) {
             return "Completed";
         }
+        // Negative means the deadline has already passed
         long days = ChronoUnit.DAYS.between(LocalDate.now(), deadline);
         if (days < 0) {
             return "Overdue by " + (-days) + (days == -1 ? " day" : " days");

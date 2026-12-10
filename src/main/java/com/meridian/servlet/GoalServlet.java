@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Lets a user view, create and delete their goals. */
 @WebServlet("/user/goals")
 public class GoalServlet extends HttpServlet {
 
@@ -30,6 +31,7 @@ public class GoalServlet extends HttpServlet {
     private final ProgressService progressService = new ProgressService();
     private final UsageDAO usageDAO = new UsageDAO();
 
+    /** Shows the user's goals and the goal types they can choose from. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
@@ -44,10 +46,15 @@ public class GoalServlet extends HttpServlet {
             log("Could not load goals", e);
             req.setAttribute("error", "Could not load your goals.");
         }
+        // Used as the minimum date in the deadline picker
         req.setAttribute("today", LocalDate.now().toString());
         req.getRequestDispatcher("/WEB-INF/views/user/goals.jsp").forward(req, resp);
     }
 
+    /**
+     * Handles the add and delete actions, then redirects back to the goals page
+     * (Post/Redirect/Get, so refreshing the page does not submit the form again).
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         User user = (User) req.getSession().getAttribute("currentUser");

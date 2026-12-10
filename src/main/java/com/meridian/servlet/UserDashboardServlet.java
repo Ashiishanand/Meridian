@@ -16,14 +16,17 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Shows the user's progress dashboard: goal counts, streak and the weekly hours chart. */
 @WebServlet("/user/dashboard")
 public class UserDashboardServlet extends HttpServlet {
 
     private final ProgressService progressService = new ProgressService();
 
+    /** Loads the progress summary and passes the chart data to the JSP as JSON arrays. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
+        // AuthFilter guarantees a logged-in user here
         User user = (User) req.getSession().getAttribute("currentUser");
         try {
             ProgressSummary summary = progressService.summarize(user.getId());

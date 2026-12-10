@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/** Builds the progress summary shown on the user dashboard. */
 public class ProgressService {
 
     private final GoalDAO goalDAO = new GoalDAO();
@@ -22,10 +23,15 @@ public class ProgressService {
 
     private final TimeEntryDAO timeEntryDAO = new TimeEntryDAO();
 
+    /**
+     * Collects goal counts, total hours, streak, the last 7 days of hours, a deadline
+     * forecast for every goal and the best focus hours for one user.
+     */
     public ProgressSummary summarize(int userId) {
         List<Goal> goals = goalDAO.findByUser(userId);
         attachForecasts(userId, goals);
 
+        // Count goals per status, starting every status at 0
         Map<GoalStatus, Integer> byStatus = new EnumMap<>(GoalStatus.class);
         for (GoalStatus status : GoalStatus.values()) {
             byStatus.put(status, 0);
@@ -58,6 +64,12 @@ public class ProgressService {
         }
     }
 
+    /**
+     * Counts how many days in a row the user has logged time.
+     *
+     * If nothing is logged yet today the count starts from yesterday, so the streak
+     * is not lost just because the user has not worked yet today.
+     */
     private int calculateStreak(Set<LocalDate> dates) {
         LocalDate day = LocalDate.now();
         if (!dates.contains(day)) {
