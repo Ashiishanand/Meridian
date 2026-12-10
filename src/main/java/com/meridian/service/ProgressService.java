@@ -2,6 +2,7 @@ package com.meridian.service;
 
 import com.meridian.dao.GoalDAO;
 import com.meridian.dao.TimeEntryDAO;
+import com.meridian.model.FocusInsight;
 import com.meridian.model.Goal;
 import com.meridian.model.GoalStatus;
 import com.meridian.model.PaceForecast;
@@ -40,7 +41,8 @@ public class ProgressService {
                 byStatus.get(GoalStatus.OVERDUE),
                 timeEntryDAO.totalHours(userId),
                 calculateStreak(timeEntryDAO.loggedDates(userId)),
-                timeEntryDAO.hoursPerDay(userId, 7));
+                timeEntryDAO.hoursPerDay(userId, 7),
+                FocusInsight.from(timeEntryDAO.findByUser(userId)));
     }
 
     /**

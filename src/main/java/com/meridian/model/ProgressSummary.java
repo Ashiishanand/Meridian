@@ -12,9 +12,11 @@ public class ProgressSummary {
     private final double totalHours;
     private final int streak;
     private final Map<String, Double> hoursPerDay;
+    private final FocusInsight focusInsight;
 
     public ProgressSummary(List<Goal> goals, int activeGoals, int completedGoals, int overdueGoals,
-                           double totalHours, int streak, Map<String, Double> hoursPerDay) {
+                           double totalHours, int streak, Map<String, Double> hoursPerDay,
+                           FocusInsight focusInsight) {
         this.goals = goals;
         this.activeGoals = activeGoals;
         this.completedGoals = completedGoals;
@@ -22,6 +24,7 @@ public class ProgressSummary {
         this.totalHours = totalHours;
         this.streak = streak;
         this.hoursPerDay = hoursPerDay;
+        this.focusInsight = focusInsight;
     }
 
     public List<Goal> getGoals() { return goals; }
@@ -31,6 +34,7 @@ public class ProgressSummary {
     public int getOverdueGoals() { return overdueGoals; }
     public int getStreak() { return streak; }
     public Map<String, Double> getHoursPerDay() { return hoursPerDay; }
+    public FocusInsight getFocusInsight() { return focusInsight; }
 
     public String getTotalHoursText() { return String.format("%.1f", totalHours); }
 
